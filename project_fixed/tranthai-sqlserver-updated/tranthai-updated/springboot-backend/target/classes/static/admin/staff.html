@@ -1,0 +1,210 @@
+<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Nhân viên – TranThai Admin</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"/>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css"/>
+  <style>
+    body{margin:0;font-family:"Montserrat",sans-serif;background:#f8f9fa}
+    .admin-layout{display:flex;min-height:100vh}
+    .admin-sidebar{width:230px;background:linear-gradient(180deg,#c8102e,#7a0b1c);padding:24px 16px;min-height:100vh;position:sticky;top:0;display:flex;flex-direction:column;flex-shrink:0}
+    .sidebar-brand{font-size:22px;font-weight:800;color:#fff;letter-spacing:1px;padding-bottom:16px;border-bottom:1px solid rgba(255,255,255,.2)}
+    .sidebar-nav{flex:1;margin-top:12px}
+    .sidebar-link{display:block;color:rgba(255,255,255,.8);text-decoration:none;padding:11px 14px;border-radius:12px;margin-bottom:4px;font-weight:500;transition:.2s;font-size:14px}
+    .sidebar-link:hover,.sidebar-link.active{background:rgba(255,255,255,.2);color:#fff}
+    .sidebar-footer{border-top:1px solid rgba(255,255,255,.2);padding-top:16px}
+    .content-area{flex:1;padding:28px}
+    .staff-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+    .staff-card{background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,.07);transition:.2s}
+    .staff-card:hover{transform:translateY(-4px);box-shadow:0 8px 28px rgba(0,0,0,.12)}
+    .staff-avatar{width:100%;height:200px;object-fit:cover}
+    .form-card{background:#fff;border-radius:16px;padding:22px;box-shadow:0 8px 28px rgba(200,16,46,.1);margin-bottom:20px}
+    .status-badge{font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px}
+    .badge-active{background:#e8f5e9;color:#1b5e20}.badge-inactive{background:#fff3cd;color:#856404}.badge-deleted{background:#f5f5f5;color:#6c757d}
+    .toast-msg{position:fixed;bottom:28px;right:28px;z-index:99999;border-radius:14px;padding:12px 20px;font-size:13px;font-weight:600;display:flex;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.15);transition:all .3s;opacity:0;pointer-events:none}
+    .toast-msg.show{opacity:1}
+    .toast-ok{background:#28a745;color:#fff}.toast-err{background:#c8102e;color:#fff}
+  </style>
+</head><body>
+<div class="admin-layout">
+  <div class="admin-sidebar">
+    <div class="sidebar-brand">Admin</div>
+    <nav class="sidebar-nav">
+      <a href="/" class="sidebar-link"><i class="bi bi-speedometer2 me-2"></i>Dashboard</a>
+      <a href="/admin/staff.html" class="sidebar-link active"><i class="bi bi-people me-2"></i>Nhân viên</a>
+      <a href="/admin/customers.html" class="sidebar-link"><i class="bi bi-person-lines-fill me-2"></i>Khách hàng</a>
+      <a href="/admin/orders.html" class="sidebar-link"><i class="bi bi-bag-check me-2"></i>Hóa đơn</a>
+      <a href="/admin/products.html" class="sidebar-link"><i class="bi bi-box me-2"></i>Sản phẩm</a>
+      <a href="/admin/sales.html" class="sidebar-link"><i class="bi bi-graph-up me-2"></i>Doanh thu</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div style="font-size:12px;color:rgba(255,255,255,.5)">Đăng nhập với tư cách</div>
+      <div style="font-weight:700;color:#fff;font-size:14px" id="adminName">Admin</div>
+      <button class="btn btn-sm btn-outline-light mt-2 w-100" onclick="doLogout()"><i class="bi bi-box-arrow-right me-1"></i>Đăng xuất</button>
+    </div>
+  </div>
+  <div class="content-area">
+    <div class="d-flex justify-content-between mb-3">
+      <h3 class="fw-bold">Quản lý nhân viên</h3>
+      <button class="btn btn-danger" onclick="openAdd()"><i class="bi bi-plus-lg me-2"></i>Thêm nhân viên</button>
+    </div>
+    <div class="d-flex gap-2 mb-3 flex-wrap">
+      <input id="searchInput" class="form-control form-control-sm" placeholder="Tìm tên, email..." style="width:220px" oninput="filterStaffs()"/>
+      <select id="statusFilter" class="form-select form-select-sm" style="width:140px" onchange="filterStaffs()">
+        <option value="">Tất cả</option><option value="ACTIVE">Hoạt động</option><option value="INACTIVE">Tạm nghỉ</option>
+      </select>
+      <button class="btn btn-outline-secondary btn-sm" onclick="loadStaffs()"><i class="bi bi-arrow-clockwise"></i></button>
+    </div>
+    <div class="form-card d-none" id="staffForm">
+      <div class="d-flex justify-content-between mb-3">
+        <h6 class="fw-bold mb-0" id="formTitle">Thêm nhân viên</h6>
+        <button class="btn btn-sm btn-outline-secondary rounded-circle" onclick="cancelForm()"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <div class="row g-3">
+        <div class="col-6"><label class="form-label small fw-bold">Họ và tên *</label><input id="fName" class="form-control"/></div>
+        <div class="col-6"><label class="form-label small fw-bold">Email *</label><input id="fEmail" type="email" class="form-control"/></div>
+        <div class="col-6"><label class="form-label small fw-bold">Số điện thoại</label><input id="fPhone" class="form-control"/></div>
+        <div class="col-6"><label class="form-label small fw-bold">Mật khẩu <span id="pwHint" class="text-muted small">(bắt buộc khi tạo mới)</span></label><input id="fPw" type="password" class="form-control"/></div>
+        <div class="col-6"><label class="form-label small fw-bold">Chức vụ</label>
+          <!-- Sửa: Chỉ hiển thị Nhân viên, không cho chọn Admin -->
+          <select id="fRole" class="form-select" disabled>
+            <option value="STAFF" selected>Nhân viên</option>
+          </select>
+          <!-- Thêm input ẩn để gửi dữ liệu đúng STAFF -->
+          <input type="hidden" id="fRoleHidden" value="STAFF" />
+        </div>
+        <div class="col-6"><label class="form-label small fw-bold">Trạng thái</label>
+          <select id="fStatus" class="form-select"><option value="ACTIVE">Hoạt động</option><option value="INACTIVE">Tạm nghỉ</option></select></div>
+      </div>
+      <div id="formAlert" class="alert d-none mt-3 py-2 small"></div>
+      <div class="d-flex gap-2 mt-3 justify-content-end">
+        <button class="btn btn-outline-secondary" onclick="cancelForm()">Hủy</button>
+        <button class="btn btn-danger" onclick="saveStaff()"><i class="bi bi-check-lg me-1"></i><span id="saveLabel">Thêm nhân viên</span></button>
+      </div>
+    </div>
+    <div class="staff-grid" id="staffGrid"></div>
+  </div>
+</div>
+<div class="toast-msg" id="toastEl"></div>
+<script src="/shop-api.js"></script>
+<script>
+  const sess = session.get('adminSession');
+  if (!sess) location.href = '/admin/login.html';
+  document.getElementById('adminName').textContent = sess?.name || 'Admin';
+  let staffs = [], isEdit = false, editId = null;
+
+  async function loadStaffs() {
+    try {
+      staffs = await api.staffs.getAll();
+      filterStaffs();
+    } catch(e) { console.error(e); }
+  }
+
+  function filterStaffs() {
+    const q = document.getElementById('searchInput').value.toLowerCase();
+    const st = document.getElementById('statusFilter').value;
+    let list = staffs.filter(s => {
+      const mq = !q||(s.name||'').toLowerCase().includes(q)||(s.email||'').toLowerCase().includes(q);
+      return mq && (!st || s.status === st);
+    });
+    const grid = document.getElementById('staffGrid');
+    if (!list.length) { grid.innerHTML = '<div class="text-center text-muted py-5 col-12">Không tìm thấy nhân viên</div>'; return; }
+    const bmap = {ACTIVE:{c:'badge-active',l:'Hoạt động'},INACTIVE:{c:'badge-inactive',l:'Tạm nghỉ'}};
+    grid.innerHTML = list.map(s => {
+      const b = bmap[s.status]||bmap.ACTIVE;
+      const av = `https://ui-avatars.com/api/?name=${encodeURIComponent(s.name)}&background=c8102e&color=fff&size=200`;
+      return `<div class="staff-card">
+        <div style="position:relative"><img src="${av}" class="staff-avatar"/>
+          <span class="status-badge ${b.c}" style="position:absolute;top:10px;right:10px">${b.l}</span>
+        </div>
+        <div style="padding:14px">
+          <div class="fw-bold">${s.name}</div>
+          <div class="small text-muted">${s.role||'STAFF'}</div>
+          <div class="small mt-2"><i class="bi bi-envelope me-1"></i>${s.email||'—'}</div>
+          <div class="small"><i class="bi bi-telephone me-1"></i>${s.phone||'—'}</div>
+          <div class="d-flex gap-2 mt-3">
+            <button class="btn btn-sm btn-outline-secondary flex-1" onclick="editStaff(${s.id})"><i class="bi bi-pencil me-1"></i>Sửa</button>
+            <button class="btn btn-sm btn-outline-danger" onclick="deleteStaff(${s.id})"><i class="bi bi-trash"></i></button>
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  function openAdd() {
+    isEdit = false; editId = null;
+    ['fName','fEmail','fPhone','fPw'].forEach(id => document.getElementById(id).value='');
+    // Chức vụ luôn là STAFF (disabled và hidden)
+    document.getElementById('fRole').value = 'STAFF';
+    document.getElementById('fRoleHidden').value = 'STAFF';
+    document.getElementById('fStatus').value='ACTIVE';
+    document.getElementById('formTitle').textContent = '➕ Thêm nhân viên mới';
+    document.getElementById('saveLabel').textContent = 'Thêm nhân viên';
+    document.getElementById('pwHint').textContent = '(bắt buộc khi tạo mới)';
+    document.getElementById('formAlert').classList.add('d-none');
+    document.getElementById('staffForm').classList.remove('d-none');
+    document.getElementById('staffForm').scrollIntoView({behavior:'smooth'});
+  }
+
+  function editStaff(id) {
+    const s = staffs.find(x=>x.id===id); if (!s) return;
+    isEdit = true; editId = id;
+    document.getElementById('fName').value = s.name||'';
+    document.getElementById('fEmail').value = s.email||'';
+    document.getElementById('fPhone').value = s.phone||'';
+    document.getElementById('fPw').value = '';
+    // Khi sửa, chức vụ vẫn cố định là STAFF (không cho phép đổi sang Admin)
+    document.getElementById('fRole').value = 'STAFF';
+    document.getElementById('fRoleHidden').value = 'STAFF';
+    document.getElementById('fStatus').value = s.status||'ACTIVE';
+    document.getElementById('formTitle').textContent = '✏️ Cập nhật nhân viên';
+    document.getElementById('saveLabel').textContent = 'Lưu thay đổi';
+    document.getElementById('pwHint').textContent = '(để trống nếu không đổi)';
+    document.getElementById('formAlert').classList.add('d-none');
+    document.getElementById('staffForm').classList.remove('d-none');
+    document.getElementById('staffForm').scrollIntoView({behavior:'smooth'});
+  }
+
+  async function saveStaff() {
+    const name = document.getElementById('fName').value.trim();
+    const email = document.getElementById('fEmail').value.trim();
+    const pw = document.getElementById('fPw').value;
+    if (!name) { showAlert('Vui lòng nhập tên','danger'); return; }
+    if (!email) { showAlert('Vui lòng nhập email','danger'); return; }
+    if (!isEdit && !pw) { showAlert('Vui lòng nhập mật khẩu','danger'); return; }
+    // Lấy role từ hidden (luôn là STAFF)
+    const data = {
+      name, email,
+      phone: document.getElementById('fPhone').value.trim(),
+      role: document.getElementById('fRoleHidden').value,   // luôn STAFF
+      status: document.getElementById('fStatus').value
+    };
+    if (pw) data.password = pw;
+    try {
+      if (isEdit) await api.staffs.update(editId, data);
+      else await api.staffs.create(data);
+      cancelForm(); loadStaffs(); showToast(isEdit?'Đã cập nhật nhân viên':'Đã thêm nhân viên','ok');
+    } catch(e) { showAlert(e.message,'danger'); }
+  }
+
+  async function deleteStaff(id) {
+    if (!confirm('Xóa nhân viên này?')) return;
+    try { await api.staffs.delete(id); loadStaffs(); showToast('Đã xóa nhân viên','err'); }
+    catch(e) { alert(e.message); }
+  }
+
+  function cancelForm() { document.getElementById('staffForm').classList.add('d-none'); }
+  function showAlert(msg, type) {
+    const el = document.getElementById('formAlert');
+    el.className = `alert alert-${type} py-2 small mt-3`;
+    el.textContent = msg; el.classList.remove('d-none');
+    setTimeout(() => el.classList.add('d-none'), 3000);
+  }
+  function showToast(msg, type) {
+    const el = document.getElementById('toastEl');
+    el.className = `toast-msg show toast-${type}`;
+    el.innerHTML = `<i class="bi bi-${type==='ok'?'check-circle-fill':'trash-fill'} me-2"></i>${msg}`;
+    setTimeout(() => el.classList.remove('show'), 2500);
+  }
+  function doLogout(){if(confirm('Bạn có chắc muốn đăng xuất?')){session.remove('adminSession');location.href='/admin/login.html';}}
+  loadStaffs();
+</script>
+</body></html>
